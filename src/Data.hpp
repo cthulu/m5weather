@@ -36,7 +36,7 @@ public:
    int     wifiRSSI;         //!< The wifi signal strength
    float   batteryVolt;      //!< The current battery voltage
    int     batteryCapacity;  //!< The current battery capacity
-   int     sht30Temperatur;  //!< SHT30 temperature
+   float   sht30Temperatur;  //!< SHT30 temperature
    int     sht30Humidity;    //!< SHT30 humidity
 
    Weather weather;          //!< All the openweathermap data
@@ -46,7 +46,7 @@ public:
       : wifiRSSI(0)
       , batteryVolt(0.0)
       , batteryCapacity(0)
-      , sht30Temperatur(0)
+      , sht30Temperatur(0.0f)
       , sht30Humidity(0)
    {
    }

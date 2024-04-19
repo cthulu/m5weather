@@ -22,7 +22,7 @@
   
 #include <M5EPD.h>
 #include "Config.hpp"
-#include "ConfigOverride.hpp" // Remove this line
+// #include "ConfigOverride.hpp" // Remove this line
 #include "Data.hpp"
 #include "Display.hpp"
 #include "Battery.hpp"
@@ -32,6 +32,10 @@
 #include "Time.hpp"
 #include "Utils.hpp"
 #include "Weather.hpp"
+#include <MQTT.h>
+
+WiFiClient net;
+MQTTClient client;
 
 // Refresh the M5Paper info more often.
 // #define REFRESH_PARTLY 1
@@ -47,6 +51,16 @@ void setup()
    if (StartWiFi(myData.wifiRSSI)) {
       GetBatteryValues(myData);
       GetSHT30Values(myData);
+
+      client.begin(IPAddress(192, 168, 2, 4), 1883, net);
+      while (!client.connect("m5paper")) {
+         Serial.print(".");
+         delay(1000);
+      }
+      char tempS[12];
+      snprintf(tempS, sizeof(tempS), "%.2f", myData.sht30Temperatur);
+      client.publish("temp/kitchen", tempS);
+
       if (myData.weather.Get()) {
          SetRTCDateTime(myData);
       }
@@ -54,7 +68,8 @@ void setup()
       myDisplay.Show();
       StopWiFi();
    }
-   ShutdownEPD(60 * 60); // every 1 hour
+   M5.shutdown(60 * 60); // every 1 hour
+   // ShutdownEPD(60); // every 1 hour
 #else 
    myData.LoadNVS();
    if (myData.nvsCounter == 1) {
@@ -79,7 +94,8 @@ void setup()
    }
    myData.nvsCounter++;
    myData.SaveNVS();
-   ShutdownEPD(60); // 1 minute
+   M5.shutdown(60);
+   // ShutdownEPD(60); // 1 minute
 #endif // REFRESH_PARTLY   
 }
 

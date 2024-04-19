@@ -108,7 +108,7 @@ void WeatherDisplay::DrawBattery(int x, int y)
 /* Draw a the head with version, city, rssi and battery */
 void WeatherDisplay::DrawHead()
 {
-   canvas.drawString(VERSION, 20, 10);
+   // canvas.drawString(VERSION, 20, 10);
    canvas.drawCentreString(CITY_NAME, maxX / 2, 10, 1);
    canvas.drawString(WifiGetRssiAsQuality(myData.wifiRSSI) + "%", maxX - 200, 10);
    DrawRSSI(maxX - 155, 25);
@@ -273,7 +273,7 @@ void WeatherDisplay::DrawM5PaperInfo(int x, int y, int dx, int dy)
 
    canvas.setTextSize(3);
    DrawIcon(x + 35, y + 140, (uint16_t *) TEMPERATURE64x64);
-   canvas.drawString(String(myData.sht30Temperatur) + " C", x + 35, y + 210, 1);
+   canvas.drawString(String((int)myData.sht30Temperatur) + " C", x + 35, y + 210, 1);
    DrawIcon(x + 145, y + 140, (uint16_t *) HUMIDITY64x64);
    canvas.drawString(String(myData.sht30Humidity) + "%", x + 150, y + 210, 1);
    

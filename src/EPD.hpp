@@ -40,6 +40,8 @@ void InitEPD(bool clearDisplay = true)
  *  Shutdown the M5Paper 
  *  NOTE: the M5Paper could not shutdown while on usb connection.
  *        In this case use the esp_deep_sleep_start() function.
+ * https://community.m5stack.com/topic/2892/m5paper-shutdown-deep-sleep-wakeup/12
+ * https://community.m5stack.com/topic/2851/m5paper-wakeup-cause/8
 */
 void ShutdownEPD(int sec)
 {
