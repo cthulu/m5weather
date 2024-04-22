@@ -32,6 +32,7 @@
 #include "Time.hpp"
 #include "Utils.hpp"
 #include "Weather.hpp"
+#include "Tibber.hpp"
 #include <MQTT.h>
 
 WiFiClient net;
@@ -46,30 +47,45 @@ WeatherDisplay myDisplay(myData); // The global display helper class
 /* Start and M5Paper instance */
 void setup()
 {
+   // InitEPD(true);
+   // if (!myData.tibber.Get()) {
+   //    Serial.println("Unable to fetch Tibber data");
+   // }
+   // myData.Dump();
+   // myDisplay.Show();
+   // ShutdownEPD(60); // every 1 min
+   // return;
+   
 #ifndef REFRESH_PARTLY
    InitEPD(true);
    if (StartWiFi(myData.wifiRSSI)) {
       GetBatteryValues(myData);
       GetSHT30Values(myData);
 
-      client.begin(IPAddress(192, 168, 2, 4), 1883, net);
-      while (!client.connect("m5paper")) {
-         Serial.print(".");
-         delay(1000);
-      }
-      char tempS[12];
-      snprintf(tempS, sizeof(tempS), "%.2f", myData.sht30Temperatur);
-      client.publish("temp/kitchen", tempS);
+      // client.begin(IPAddress(192, 168, 2, 4), 1883, net);
+      // while (!client.connect("m5paper")) {
+      //    Serial.print(".");
+      //    delay(1000);
+      // }
+      // char tempS[12];
+      // snprintf(tempS, sizeof(tempS), "%.2f", myData.sht30Temperatur);
+      // client.publish("temp/kitchen", tempS);
 
       if (myData.weather.Get()) {
          SetRTCDateTime(myData);
+         myData.tibber.currentTimeOffset = myData.weather.currentTimeOffset;
       }
+
+      if (!myData.tibber.Get()) {
+         Serial.println("Unable to fetch Tibber data");
+      }
+
       myData.Dump();
       myDisplay.Show();
       StopWiFi();
    }
    M5.shutdown(60 * 60); // every 1 hour
-   // ShutdownEPD(60); // every 1 hour
+   // ShutdownEPD(60); // every 1 min
 #else 
    myData.LoadNVS();
    if (myData.nvsCounter == 1) {

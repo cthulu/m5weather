@@ -53,6 +53,7 @@ protected:
    void DrawDaily(int x, int y, int dx, int dy, Weather &weather, int index);
    
    void DrawGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], float values2[], float nightZone1 = 0, float nightZone2 = 0);
+   void DrawStepGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], float values2[], float nightZone1 = 0, float nightZone2 = 0, int yTextSize = 1);
    void DrawDualGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], int offsetB, int yMinB, int yMaxB, float valuesB[], float nightZone1 = 0, float nightZone2 = 0);
 
 public:
@@ -152,7 +153,7 @@ void WeatherDisplay::DrawWeatherInfo(int x, int y, int dx, int dy)
 {
    canvas.setTextSize(3);
    canvas.drawCentreString("Weather", x + dx / 2, y + 7, 1);
-   canvas.drawLine(x, y + 35, x + dx, y + 35, M5EPD_Canvas::G15);
+   canvas.drawLine(x, y + 35, x + dx - 15, y + 35, M5EPD_Canvas::G15);
 
    String icon = myData.weather.hourlyIcon[0];
    int iconX = x + dx / 2 - 32;
@@ -321,7 +322,7 @@ void WeatherDisplay::DrawDaily(int x, int y, int dx, int dy, Weather &weather, i
    else DrawIcon(iconX, iconY, (uint16_t *) image_data_unknown, 64, 64, true);
 
    canvas.drawCentreString(String(tMin)+"/"+String(tMax), x + dx / 2, y + 84, 1);
-   canvas.drawCentreString(String(pop)+"%/"+String(rain)+"mm", x + dx / 2, y + 102, 1);
+   canvas.drawCentreString(/*String(pop)+"%/"+*/String(rain)+"mm", x + dx / 2, y + 102, 1);
 }
 
 /* Draw a graph with x- and y-axis and values */
@@ -343,7 +344,8 @@ void WeatherDisplay::DrawGraph(int x, int y, int dx, int dy, String title, int x
    canvas.drawCentreString(title, x + dx / 2, y + 10, 1);
    canvas.setTextSize(1);
    canvas.drawString(yMaxString, x + 5, graphY - 5);   
-   canvas.drawString(yMinString, x + 5, graphY + graphDY - 3);   
+   canvas.drawString(yMinString, x + 5, graphY + graphDY - 3);
+   canvas.setTextSize(1);
    for (int i = 0; i <= xMax; i++) {
       canvas.drawCentreString(String(i), graphX + i * xStep, graphY + graphDY + 5, 1);   
    }
@@ -379,6 +381,93 @@ void WeatherDisplay::DrawGraph(int x, int y, int dx, int dy, String title, int x
       canvas.fillCircle(xPos, yPos, 2, M5EPD_Canvas::G15);
       if (i > xMin) {
          canvas.drawLine(iOldX, iOldY, xPos, yPos, M5EPD_Canvas::G15);         
+      }
+      iOldX = xPos;
+      iOldY = yPos;
+   }
+   if (values2 != NULL) {
+      for (int i = xMin; i <= xMax; i++) {
+         float yValue   = values2[i];
+         float yValueDY = (float) graphDY / (yMax - yMin);
+         int   xPos     = graphX + graphDX / xMax * i;
+         int   yPos     = graphY + graphDY - (yValue - yMin) * yValueDY;
+
+         if (yPos > graphY + graphDY) yPos = graphY + graphDY;
+         if (yPos < graphY)           yPos = graphY;
+
+         if (i > xMin) {
+            canvas.drawLine(iOldX, iOldY, xPos, yPos, M5EPD_Canvas::G15);         
+            canvas.drawLine(iOldX, iOldY+1, xPos, yPos+1, M5EPD_Canvas::G0);         
+         }
+         canvas.fillCircle(xPos, yPos, 3, M5EPD_Canvas::G15);
+         canvas.fillCircle(xPos, yPos, 2, M5EPD_Canvas::G0);
+         iOldX = xPos;
+         iOldY = yPos;
+      }
+   }
+}
+
+/* Draw a graph with x- and y-axis and values */
+void WeatherDisplay::DrawStepGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], float values2[], float nightZone1, float nightZone2, int yTextSize)
+{
+   String yMinString = String(yMin);
+   String yMaxString = String(yMax);
+   int    textWidth  = 5 + max(yMinString.length() * 3.5, yMaxString.length() * 3.5);
+   int    graphX     = x + 5 + textWidth + 5;
+   int    graphY     = y + 35;
+   int    graphDX    = dx - textWidth - 20;
+   int    graphDY    = dy - 35 - 20;
+   float  xStep      = graphDX / xMax;
+   float  yStep      = graphDY / (yMax - yMin);
+   int    iOldX      = 0;
+   int    iOldY      = 0;
+
+   canvas.setTextSize(2);
+   canvas.drawCentreString(title, x + dx / 2, y + 10, 1);
+   canvas.setTextSize(yTextSize);
+   int dxYtext = 5;
+   if (yTextSize > 1) 
+   {
+      dxYtext = -5;
+   }
+   canvas.drawString(yMaxString, x + dxYtext, graphY - 5);   
+   canvas.drawString(yMinString, x + dxYtext, graphY + graphDY - 3);
+   canvas.setTextSize(1);
+   for (int i = 1; i <= xMax; i++) {
+      canvas.drawCentreString(String(i), graphX + i * xStep, graphY + graphDY + 5, 1);   
+   }
+   
+   if (nightZone1 > 0) {
+      canvas.fillRect(graphX, graphY, nightZone1 * (float)graphDX / 12.F, graphDY, M5EPD_Canvas::G1);
+   }
+   if (nightZone2 > 0) {
+      canvas.fillRect(max(graphX + graphDX - nightZone2 * (float)graphDX / 12.F, (float)graphX), graphY, min(nightZone2 * (float)graphDX / 12.F, (float)graphDX), graphDY, M5EPD_Canvas::G1);
+   }
+   canvas.drawRect(graphX, graphY, graphDX, graphDY, M5EPD_Canvas::G15);   
+   if (yMin < 0 && yMax > 0) { // null line?
+      float yValueDX = (float) graphDY / (yMax - yMin);
+      int   yPos     = graphY + graphDY - (0.0 - yMin) * yValueDX;
+
+      if (yPos > graphY + graphDY) yPos = graphY + graphDY;
+      if (yPos < graphY)           yPos = graphY;
+
+      canvas.drawString("0", graphX - 20, yPos);   
+      for (int xDash = graphX; xDash < graphX + graphDX - 10; xDash += 10) {
+         canvas.drawLine(xDash, yPos, xDash + 5, yPos, M5EPD_Canvas::G15);         
+      }
+   }
+   for (int i = xMin; i <= xMax; i++) {
+      float yValue   = values[i];
+      float yValueDY = (float) graphDY / (yMax - yMin);
+      int   xPos     = graphX + graphDX / xMax * i;
+      int   yPos     = graphY + graphDY - (yValue - yMin) * yValueDY;
+
+      if (yPos > graphY + graphDY) yPos = graphY + graphDY;
+      if (yPos < graphY)           yPos = graphY;
+
+      if (i > xMin) {
+         canvas.drawLine(iOldX, iOldY, xPos, iOldY, M5EPD_Canvas::G15);
+         canvas.drawLine(xPos, iOldY, xPos, yPos, M5EPD_Canvas::G15);
       }
       iOldX = xPos;
       iOldY = yPos;
@@ -511,13 +600,15 @@ void WeatherDisplay::Show()
    
    canvas.drawRect(15, 35, maxX - 30, 251, M5EPD_Canvas::G15);
    canvas.drawLine(232, 35, 232, 286, M5EPD_Canvas::G15);
-   canvas.drawLine(465, 35, 465, 286, M5EPD_Canvas::G15);
-   canvas.drawLine(697, 35, 697, 286, M5EPD_Canvas::G15);
+   // canvas.drawLine(465, 35, 465, 286, M5EPD_Canvas::G15);
+   // canvas.drawLine(697, 35, 697, 286, M5EPD_Canvas::G15);
    DrawWeatherInfo( 15, 35, 232, 251);
-   DrawSunInfo    (232, 35, 232, 251);
-   DrawWindInfo   (465, 35, 232, 251);
-   DrawM5PaperInfo(697, 35, 245, 251);
-
+   // DrawSunInfo    (232, 35, 232, 251);
+   // DrawWindInfo   (465, 35, 232, 251);
+   // DrawM5PaperInfo(697, 35, 245, 251);
+   
+   // DrawDualGraph(232, 35, 690, 240, "Tibber price 12h (Eur/kWh)", 0, 12, myData.tibber.hourlyPriceMin, myData.tibber.hourlyPriceMax, myData.tibber.hourlyPrice, 0, myData.tibber.hourlyPriceMin,myData.tibber.hourlyPriceMax,myData.tibber.hourlyPrice);
+   DrawStepGraph(245, 35, 685, 240, "Tibber price 12h (Eur/kWh)", 0, 12, myData.tibber.hourlyPriceMin, myData.tibber.hourlyPriceMax, myData.tibber.hourlyPrice, NULL, 0, 0, 2);
    canvas.drawRect(15, 286, maxX - 30, 122, M5EPD_Canvas::G15);
    for (int x = 15, i = 0; x <= 930; x += 116, i++) {
       canvas.drawLine(x, 286, x, 408, M5EPD_Canvas::G15);

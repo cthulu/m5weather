@@ -22,6 +22,7 @@
 #pragma once
 
 #include "Weather.hpp"
+#include "Tibber.hpp"
 #include <nvs.h>
 
 
@@ -40,6 +41,7 @@ public:
    int     sht30Humidity;    //!< SHT30 humidity
 
    Weather weather;          //!< All the openweathermap data
+   Tibber  tibber;            //!< All the Tibber data
 
 public:
    MyData()
@@ -58,6 +60,7 @@ public:
       
       Serial.println("Latitude: "        + String(LATITUDE));
       Serial.println("Longitude: "       + String(LONGITUDE));
+      /*
       Serial.println("WifiRSSI: "        + String(wifiRSSI));
       Serial.println("BatteryVolt: "     + String(batteryVolt));
       Serial.println("BatteryCapacity: " + String(batteryCapacity));
@@ -68,6 +71,11 @@ public:
       Serial.println("Sunset: "          + getDateTimeString(weather.sunset));
       Serial.println("Winddir: "         + String(weather.winddir));
       Serial.println("Windspeed: "       + String(weather.windspeed));
+      */
+
+      Serial.println("Tibber currrent: " + String(tibber.currentPrice));
+      Serial.println("Tibber min: "      + String(tibber.hourlyPriceMin));
+      Serial.println("Tibber max: "      + String(tibber.hourlyPriceMax));
    }
 
    /* Load the NVS data from the non volatile memory */
