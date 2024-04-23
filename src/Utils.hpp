@@ -20,7 +20,7 @@
   * A collection of helper functions.
   */
 #pragma once
-#include <TimeLib.h> 
+#include <TimeLib.h>
 
 /* Convert the RTC date time to YYYY/MM/DD HH:MM:SS */
 String getRTCDateTimeString() 
@@ -35,25 +35,6 @@ String getRTCDateTimeString()
    sprintf(buff,"%04d/%02d/%02d %02d:%02d:%02d",
       date_struct.year, date_struct.mon, date_struct.day,
       time_struct.hour, time_struct.min, time_struct.sec);
-
-   return (String) buff;
-}
-
-
-/* Convert the RTC date time to ISO8601 2024-04-22T02:00:00.000+02:00 */
-String getISO8601DateTimeString(int tzOffset) 
-{
-   char       buff[32];
-   rtc_date_t date_struct;
-   rtc_time_t time_struct;
-   
-   M5.RTC.getDate(&date_struct);
-   M5.RTC.getTime(&time_struct);
-
-   sprintf(buff,"%04d-%02d-%02dT%02d:00:00.000+%02d:00",
-      date_struct.year, date_struct.mon, date_struct.day,
-      time_struct.hour, time_struct.min, time_struct.sec,
-      tzOffset);
 
    return (String) buff;
 }

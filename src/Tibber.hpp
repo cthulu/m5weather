@@ -58,7 +58,6 @@ rqXRfboQnoZsG4q5WTP468SQvvG5
 class Tibber
 {
 public:
-   int    currentTimeOffset;
    float  hourlyPriceMin;
    float  hourlyPriceMax;
    float  currentPrice;
@@ -94,15 +93,11 @@ protected:
       http.addHeader("Content-Type", "application/json");
       http.addHeader("Accept", "application/json");
    
-      String currentPeriodStr = base64::encode(getISO8601DateTimeString(currentTimeOffset));
-      String payloadTemplate = R"string_literal(
+      String payload = R"string_literal(
 {
-    "query": "{\n  viewer {\n    homes {\n      currentSubscription{\n        priceInfo{\n          current{\n            total\n            startsAt\n          }\n          range(resolution:HOURLY,first:11,after:\"%s\") {\n            nodes{\n              total\n              startsAt\n            }\n          }\n          today {\n            total\n            startsAt\n          }\n          tomorrow {\n            total\n            startsAt\n          }\n        }\n      }\n    }\n  }\n}\n"
+    "query": "{\n  viewer {\n    homes {\n      currentSubscription {\n        priceInfo {\n          current {\n            total\n            startsAt\n          }\n          today {\n            total\n            startsAt\n          }\n          tomorrow {\n            total\n            startsAt\n          }\n        }\n      }\n    }\n  }\n}"
 }
       )string_literal";
-      char payload[1024];
-      sprintf(payload, payloadTemplate, currentPeriodStr);
-      Serial.println(payload);
       int httpCode = http.POST(payload);
 
       if (httpCode != HTTP_CODE_OK) {
@@ -111,8 +106,6 @@ protected:
          http.end();
          return false;
       } else {
-         Serial.print(F("deserializeJson()"));
-
          DeserializationError error = deserializeJson(doc, http.getStream());
          
          if (error) {
@@ -129,31 +122,32 @@ protected:
    bool Fill(const JsonObject &root) 
    {
       Clear();
-      JsonObject priceInfo = root["data"]["viewer"]["homes"][0]["currentSubscription"]["priceInfo"];
-      currentPrice         = priceInfo["current"]["total"].as<float>() * 100.0f;
+      JsonObject priceInfo   = root["data"]["viewer"]["homes"][0]["currentSubscription"]["priceInfo"];
+      currentPrice           = priceInfo["current"]["total"].as<float>() * 100.0f;
+      String currentStartsAt = priceInfo["current"]["startsAt"].as<char *>();
 
-      JsonArray hourlyList = priceInfo["today"];
-      int outputIdx = 0;
+      JsonArray prices = priceInfo["today"];
+      int outputIdx = -1;
       int inputIdx = 0;
       while (outputIdx < MAX_HOURLY) {
-         if (inputIdx > 10)                        // condition
+         String priceStartsAt = prices[inputIdx]["startsAt"].as<char *>();
+         if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
          {
-            if (inputIdx > hourlyList.size() - 1)  // meed to start checking tomorrow
+            outputIdx = max(outputIdx, 0);
+            if (inputIdx > prices.size() - 1)      // meed to start checking tomorrow
             {
                inputIdx = 0;
-               hourlyList = priceInfo["tomorrow"];
+               prices = priceInfo["tomorrow"];
             }
-            hourlyPrice[outputIdx] = hourlyList[inputIdx]["total"].as<float>() * 100.0f;
+            hourlyPrice[outputIdx] = prices[inputIdx]["total"].as<float>() * 100.0f;
             if (hourlyPrice[outputIdx] < hourlyPriceMin) {
                hourlyPriceMin = hourlyPrice[outputIdx] - 4;
             }
             if (hourlyPrice[outputIdx] > hourlyPriceMax) {
                hourlyPriceMax = hourlyPrice[outputIdx] + 4;
             }
-            Serial.println("OutputIDX: " +outputIdx);
             outputIdx++;
          }
-         Serial.print(F("IntputIDX: " + inputIdx));
          inputIdx++;
       }
 
@@ -180,8 +174,7 @@ public:
    Tibber() :
       currentPrice(0.0f),
       hourlyPriceMin(200.0f),
-      hourlyPriceMax(-200.0f),
-      currentTimeOffset(0)
+      hourlyPriceMax(-200.0f)
    {
       Clear();
    }

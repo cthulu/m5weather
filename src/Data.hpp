@@ -60,7 +60,7 @@ public:
       
       Serial.println("Latitude: "        + String(LATITUDE));
       Serial.println("Longitude: "       + String(LONGITUDE));
-      /*
+      
       Serial.println("WifiRSSI: "        + String(wifiRSSI));
       Serial.println("BatteryVolt: "     + String(batteryVolt));
       Serial.println("BatteryCapacity: " + String(batteryCapacity));
@@ -71,8 +71,7 @@ public:
       Serial.println("Sunset: "          + getDateTimeString(weather.sunset));
       Serial.println("Winddir: "         + String(weather.winddir));
       Serial.println("Windspeed: "       + String(weather.windspeed));
-      */
-
+      
       Serial.println("Tibber currrent: " + String(tibber.currentPrice));
       Serial.println("Tibber min: "      + String(tibber.hourlyPriceMin));
       Serial.println("Tibber max: "      + String(tibber.hourlyPriceMax));
