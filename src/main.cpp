@@ -61,6 +61,10 @@ void setup()
       snprintf(tempS, sizeof(tempS), "%.2f", myData.sht30Temperatur);
       client.publish("temp/kitchen", tempS);
 
+      char battS[12];
+      snprintf(battS, sizeof(battS), "%d", myData.batteryCapacity);
+      client.publish("batt/kitchen", battS);
+
       if (myData.weather.Get()) {
          SetRTCDateTime(myData);
       }

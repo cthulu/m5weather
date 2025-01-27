@@ -110,6 +110,9 @@ void WeatherDisplay::DrawBattery(int x, int y)
 void WeatherDisplay::DrawHead()
 {
    // canvas.drawString(VERSION, 20, 10);
+
+   canvas.drawString("updated " + getRTCTimeString(), 20, 10);
+
    canvas.drawCentreString(CITY_NAME, maxX / 2, 10, 1);
    canvas.drawString(WifiGetRssiAsQuality(myData.wifiRSSI) + "%", maxX - 200, 10);
    DrawRSSI(maxX - 155, 25);
@@ -434,7 +437,7 @@ void WeatherDisplay::DrawStepGraph(int x, int y, int dx, int dy, String title, i
    canvas.drawString(yMinString, x + dxYtext, graphY + graphDY - 3);
    canvas.setTextSize(1);
    for (int i = 1; i <= xMax; i++) {
-      canvas.drawCentreString(String(i), graphX + i * xStep, graphY + graphDY + 5, 1);   
+      canvas.drawCentreString(String(i), graphX + i * xStep, graphY + graphDY + 5, 1);
    }
    
    if (nightZone1 > 0) {
@@ -464,6 +467,12 @@ void WeatherDisplay::DrawStepGraph(int x, int y, int dx, int dy, String title, i
 
       if (yPos > graphY + graphDY) yPos = graphY + graphDY;
       if (yPos < graphY)           yPos = graphY;
+
+      int rounded = (int) (yValue + 0.5 - (yValue<0));
+
+      if (i >= xMin && i < xMax) {
+         canvas.drawCentreString(String(rounded), xStep/2 + graphX + i * xStep, yPos + 5, 1);
+      }
 
       if (i > xMin) {
          canvas.drawLine(iOldX, iOldY, xPos, iOldY, M5EPD_Canvas::G15);

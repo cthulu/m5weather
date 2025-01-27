@@ -77,7 +77,7 @@ protected:
       HTTPClient http;
       String     uri;
       
-      uri += "/data/2.5/onecall";
+      uri += "/data/3.0/onecall";
       uri += "?lat=" + String((float) LATITUDE, 5);
       uri += "&lon=" + String((float) LONGITUDE, 5);
       uri += "&units=metric&lang=en&exclude=minutely";
