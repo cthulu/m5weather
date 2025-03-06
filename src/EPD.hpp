@@ -32,7 +32,6 @@ void InitEPD(bool clearDisplay = true)
    if (clearDisplay) {
       M5.EPD.Clear(true);
    }
-
 //   disableCore0WDT();
 }
 
@@ -49,7 +48,8 @@ void ShutdownEPD(int sec)
    M5.disableEPDPower();
    M5.disableEXTPower();
    esp_sleep_enable_timer_wakeup((uint64_t)sec * 1000000LL);
-   esp_sleep_enable_ext0_wakeup((gpio_num_t)M5EPD_KEY_PUSH_PIN, 0);
+   esp_sleep_enable_ext0_wakeup((gpio_num_t)M5EPD_KEY_PUSH_PIN, LOW);
+   esp_sleep_enable_ext0_wakeup((gpio_num_t)GPIO_NUM_36, LOW);    // TOUCH_INT
    gpio_hold_en((gpio_num_t)M5EPD_MAIN_PWR_PIN);
    gpio_deep_sleep_hold_en();
    esp_deep_sleep_start();   

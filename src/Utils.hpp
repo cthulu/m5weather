@@ -59,6 +59,18 @@ time_t GetRTCTime()
   return makeTime(tmSet);
 }
 
+int GetSecondsUntilWholeHour() {
+   time_t now = GetRTCTime();
+   int secondsPastHour = minute(now) * 60 + second(now);
+   int secondsUntilWholeHour = 3600 - secondsPastHour + 60;    // add 1 min
+   if (secondsUntilWholeHour < 60) {
+      secondsUntilWholeHour = 60;
+   } else if (secondsUntilWholeHour > 3600) {
+      secondsUntilWholeHour = 3600;
+   }
+   return secondsUntilWholeHour;
+}
+
 /* Convert the date part of the RTC timestamp */
 String getRTCDateString() 
 {
