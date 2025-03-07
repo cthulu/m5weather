@@ -71,6 +71,13 @@ int GetSecondsUntilWholeHour() {
    return secondsUntilWholeHour;
 }
 
+// Return the seconds until the next morning
+int GetSecondsUntilNextDay(int hour) {
+   time_t now = GetRTCTime();
+   int secondsToday = hour * 3600 + minute(now) * 60 + second(now);
+   return 86400 - secondsToday + hour * 3600;
+}
+
 /* Convert the date part of the RTC timestamp */
 String getRTCDateString() 
 {
