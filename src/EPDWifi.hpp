@@ -28,6 +28,7 @@ bool StartWiFi(int &rssi)
    IPAddress dns(8, 8, 8, 8); // Google DNS
    
    WiFi.mode(WIFI_STA);
+   // WiFi.config(IPAddress(192, 168, 2, 88), IPAddress(192, 168, 2, 1), dns);
    WiFi.disconnect();
    WiFi.setAutoConnect(true);
    WiFi.setAutoReconnect(true);

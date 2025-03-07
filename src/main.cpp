@@ -1,3 +1,6 @@
+#define REAL_APP
+
+#ifdef REAL_APP
 /*
    Copyright (C) 2021 SFini
 
@@ -32,13 +35,11 @@
 #include "Utils.hpp"
 #include "Weather.hpp"
 #include "Tibber.hpp"
+#include "TouchButton.hpp"
 #include <MQTT.h>
 
 WiFiClient net;
 MQTTClient client;
-
-// Refresh the M5Paper info more often.
-// #define REFRESH_PARTLY 1
 
 MyData         myData;            // The collection of the global data
 WeatherDisplay myDisplay(myData); // The global display helper class
@@ -46,8 +47,8 @@ WeatherDisplay myDisplay(myData); // The global display helper class
 /* Start and M5Paper instance */
 void setup()
 {
-#ifndef REFRESH_PARTLY
    InitEPD(true);
+
    if (StartWiFi(myData.wifiRSSI)) {
       GetBatteryValues(myData);
       GetSHT30Values(myData);
@@ -65,6 +66,10 @@ void setup()
       snprintf(battS, sizeof(battS), "%d", myData.batteryCapacity);
       client.publish("batt/kitchen", battS);
 
+      if (IsTouchedInRegion(15, 35, 232, 251)) {
+         client.publish("vent/kitchen/toggle", "true");
+      }
+
       if (myData.weather.Get()) {
          SetRTCDateTime(myData);
       }
@@ -77,38 +82,89 @@ void setup()
       myDisplay.Show();
       StopWiFi();
    }
-   M5.shutdown(60 * 60); // every 1 hour
-   // ShutdownEPD(60); // every 1 min
-#else 
-   myData.LoadNVS();
-   if (myData.nvsCounter == 1) {
-      InitEPD(true);
-      if (StartWiFi(myData.wifiRSSI)) {
-         GetBatteryValues(myData);
-         GetSHT30Values(myData);
-         if (myData.weather.Get()) {
-            SetRTCDateTime(myData);
-         }
-         myData.Dump();
-         myDisplay.Show();
-         StopWiFi();
-      }
-   } else {
-      InitEPD(false);
-      GetSHT30Values(myData);
-      myDisplay.ShowM5PaperInfo();
-      if (myData.nvsCounter >= 60) {
-         myData.nvsCounter = 0;
-      }
-   }
-   myData.nvsCounter++;
-   myData.SaveNVS();
-   M5.shutdown(60);
-   // ShutdownEPD(60); // 1 minute
-#endif // REFRESH_PARTLY   
+   // M5.shutdown(GetSecondsUntilWholeHour()); // every 1 hour
 }
 
 /* Main loop. Never reached because of shutdown */
 void loop()
-{
+{ 
+   // Clear out all previous touch screen interrupts
+   while(digitalRead(GPIO_NUM_36) == LOW)
+   {
+      M5.TP.flush();
+      delay(10);
+   }
+
+   // Don't refresh in the night to save the battery
+   time_t now = GetRTCTime();
+   if (hour(now)>= 6 && hour(now) < 22) {
+      ShutdownEPD(GetSecondsUntilWholeHour()); // every 1 hr
+   } else {
+      ShutdownEPD(GetSecondsUntilNextDay(6), false); // until 6 am
+   }
 }
+
+#else
+#include <M5EPD.h>
+
+M5EPD_Canvas canvas(&M5.EPD);
+
+int x, y= 0;
+void setup()
+{
+   M5.begin();
+   M5.EPD.SetRotation(0);
+   M5.EPD.Clear(true);
+   canvas.createCanvas(960, 540);
+   canvas.setTextSize(5);
+   canvas.drawString("Touch The Screen!", 200, 20);
+   canvas.pushCanvas(0, 0, UPDATE_MODE_DU4);
+
+   if (M5.TP.available() || esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0)
+   {
+      M5.TP.update();
+      tp_finger_t fingerItem = M5.TP.readFinger(0);
+      x = fingerItem.x;
+      y = fingerItem.y;
+      canvas.setTextSize(5);
+      canvas.drawFloat(x, 0, 200, 60);
+      canvas.drawFloat(y, 0, 400, 60);
+      canvas.pushCanvas(0, 0, UPDATE_MODE_DU4);
+   }
+}
+
+void loop()
+{
+
+   
+   // Clear out all previous touch screen interrupts
+   while(digitalRead(GPIO_NUM_36) == LOW)
+   {
+      M5.TP.flush();
+      delay(10);
+   }
+
+   Serial.println("before sleep");
+   Serial.flush();
+   delay(1000);
+
+   // Enable timer (3600 s)
+   esp_sleep_enable_timer_wakeup(3600 * 1000000UL);
+
+   // Enable touch screen
+   esp_sleep_enable_ext0_wakeup(GPIO_NUM_36, LOW);
+
+   // Test light sleep or ...
+   //  esp_light_sleep_start();
+
+   // ... test deep sleep
+   // Keep power mosfet on while in deep sleep
+   gpio_hold_en((gpio_num_t) M5EPD_MAIN_PWR_PIN);
+   gpio_deep_sleep_hold_en();
+   esp_deep_sleep_start();
+
+   // Only reached after light sleep
+   Serial.println("after sleep");
+   delay(1000);
+}
+#endif

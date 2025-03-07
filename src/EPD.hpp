@@ -24,7 +24,7 @@
 /* Initialize the M5Paper */
 void InitEPD(bool clearDisplay = true)
 {
-   M5.begin(false, false, true, true, false);
+   M5.begin(true, false, true, true, false);
    M5.RTC.begin();
    
    M5.EPD.SetRotation(0);
@@ -32,7 +32,6 @@ void InitEPD(bool clearDisplay = true)
    if (clearDisplay) {
       M5.EPD.Clear(true);
    }
-
 //   disableCore0WDT();
 }
 
@@ -43,14 +42,17 @@ void InitEPD(bool clearDisplay = true)
  * https://community.m5stack.com/topic/2892/m5paper-shutdown-deep-sleep-wakeup/12
  * https://community.m5stack.com/topic/2851/m5paper-wakeup-cause/8
 */
-void ShutdownEPD(int sec)
+void ShutdownEPD(int sec, bool touchWakeUp = true)
 {
    Serial.println("Shutdown");
    M5.disableEPDPower();
    M5.disableEXTPower();
    esp_sleep_enable_timer_wakeup((uint64_t)sec * 1000000LL);
-   esp_sleep_enable_ext0_wakeup((gpio_num_t)M5EPD_KEY_PUSH_PIN, 0);
+   esp_sleep_enable_ext0_wakeup((gpio_num_t)M5EPD_KEY_PUSH_PIN, LOW);
+   if (touchWakeUp) {
+      esp_sleep_enable_ext0_wakeup((gpio_num_t)GPIO_NUM_36, LOW);    // TOUCH_INT
+   }
    gpio_hold_en((gpio_num_t)M5EPD_MAIN_PWR_PIN);
    gpio_deep_sleep_hold_en();
-   esp_deep_sleep_start();   
+   esp_deep_sleep_start();
 }
