@@ -72,10 +72,10 @@ int GetSecondsUntilWholeHour() {
 }
 
 // Return the seconds until the next morning
-int GetSecondsUntilNextDay(int hour) {
+int GetSecondsUntilNextDay(int hoursToWait) {
    time_t now = GetRTCTime();
-   int secondsToday = hour * 3600 + minute(now) * 60 + second(now);
-   return 86400 - secondsToday + hour * 3600;
+   int secondsToday = hour(now) * 3600 + minute(now) * 60 + second(now);
+   return 86400 - secondsToday + hoursToWait * 3600;
 }
 
 /* Convert the date part of the RTC timestamp */
