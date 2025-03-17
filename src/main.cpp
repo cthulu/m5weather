@@ -82,7 +82,7 @@ void setup()
       myDisplay.Show();
       StopWiFi();
    }
-   // M5.shutdown(GetSecondsUntilWholeHour()); // every 1 hour
+   M5.shutdown(GetSecondsUntilWholeHour()); // every 1 hour
 }
 
 /* Main loop. Never reached because of shutdown */
@@ -97,10 +97,10 @@ void loop()
 
    // Don't refresh in the night to save the battery
    time_t now = GetRTCTime();
-   if (hour(now)>= 6 && hour(now) < 22) {
-      ShutdownEPD(GetSecondsUntilWholeHour()); // every 1 hr
-   } else {
+   if (hour(now) >= 22) {
       ShutdownEPD(GetSecondsUntilNextDay(6), false); // until 6 am
+   } else {
+      ShutdownEPD(GetSecondsUntilWholeHour()); // every 1 hr
    }
 }
 
