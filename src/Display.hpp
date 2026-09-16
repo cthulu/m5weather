@@ -617,7 +617,11 @@ void WeatherDisplay::Show()
    // DrawM5PaperInfo(697, 35, 245, 251);
    
    // DrawDualGraph(232, 35, 690, 240, "Tibber price 12h (Eur/kWh)", 0, 12, myData.tibber.hourlyPriceMin, myData.tibber.hourlyPriceMax, myData.tibber.hourlyPrice, 0, myData.tibber.hourlyPriceMin,myData.tibber.hourlyPriceMax,myData.tibber.hourlyPrice);
-   DrawStepGraph(245, 35, 685, 240, "Tibber price 12h (Eur/kWh)", 0, 12, myData.tibber.hourlyPriceMin, myData.tibber.hourlyPriceMax, myData.tibber.hourlyPrice, NULL, 0, 0, 2);
+#ifdef TIBBER_QUARTER_HOURLY
+    DrawStepGraph(245, 35, 685, 240, "Tibber price 12h (Eur/kWh)", 0, 48, myData.tibber.quarterlyPriceMin, myData.tibber.quarterlyPriceMax, myData.tibber.quarterlyPrice, NULL, 0, 0, 2);
+#else
+    DrawStepGraph(245, 35, 685, 240, "Tibber price 12h (Eur/kWh)", 0, 12, myData.tibber.hourlyPriceMin, myData.tibber.hourlyPriceMax, myData.tibber.hourlyPrice, NULL, 0, 0, 2);
+#endif
    canvas.drawRect(15, 286, maxX - 30, 122, M5EPD_Canvas::G15);
    for (int x = 15, i = 0; x <= 930; x += 116, i++) {
       canvas.drawLine(x, 286, x, 408, M5EPD_Canvas::G15);
