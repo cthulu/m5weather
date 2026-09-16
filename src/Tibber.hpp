@@ -50,7 +50,7 @@ rqXRfboQnoZsG4q5WTP468SQvvG5
 
 // #define TIBBER_TESTING
 
-#define MAX_HOURLY   13
+#define MAX_TIBBER   13
 
 /**
   * Class for reading all the Tibber price data
@@ -61,7 +61,7 @@ public:
    float  hourlyPriceMin;
    float  hourlyPriceMax;
    float  currentPrice;
-   float  hourlyPrice[MAX_HOURLY];        //!< prices per hour
+    float  hourlyPrice[MAX_TIBBER];        //!< prices per hour
    
 protected:
    /* Calls the Tibber API to get the json data. */
@@ -124,13 +124,13 @@ protected:
       Clear();
       JsonObject priceInfo   = root["data"]["viewer"]["homes"][0]["currentSubscription"]["priceInfo"];
       currentPrice           = priceInfo["current"]["total"].as<float>() * 100.0f;
-      String currentStartsAt = priceInfo["current"]["startsAt"].as<char *>();
+       String currentStartsAt = priceInfo["current"]["startsAt"].as<const char *>();
 
       JsonArray prices = priceInfo["today"];
       int outputIdx = -1;
       int inputIdx = 0;
-      while (outputIdx < MAX_HOURLY) {
-         String priceStartsAt = prices[inputIdx]["startsAt"].as<char *>();
+       while (outputIdx < MAX_TIBBER) {
+          String priceStartsAt = prices[inputIdx]["startsAt"].as<const char *>();
          if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
          {
             outputIdx = max(outputIdx, 0);
@@ -151,7 +151,7 @@ protected:
          inputIdx++;
       }
 
-      /*for (int i = 0; i < MAX_HOURLY; i++) {
+       /*for (int i = 0; i < MAX_TIBBER; i++) {
          if (i < hourly_list.size())
          {
             // time_t priceTimestamp    = LocalTime(hourly_list[i]["startsAt"].as<int>());

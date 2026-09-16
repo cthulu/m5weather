@@ -21,6 +21,8 @@
   */
 #pragma once
 
+#define TIBBER_QUARTER_HOURLY   // comment out for hourly (default)
+
 #define VERSION          "Version 1.1"
 #define CITY_NAME        "City"
 
