@@ -227,7 +227,7 @@ public:
    /* Start the request and the filling. */
    bool Get()
    {
-      DynamicJsonDocument doc(35 * 1024);
+      DynamicJsonDocument doc(64 * 1024);
    
       if (GetTibberJsonDoc(doc)) {
          return Fill(doc.as<JsonObject>());
