@@ -51,6 +51,7 @@ rqXRfboQnoZsG4q5WTP468SQvvG5
 // #define TIBBER_TESTING
 
 #define MAX_TIBBER   13
+#define MAX_QUARTER_HOURLY 100
 
 /**
   * Class for reading all the Tibber price data
@@ -61,7 +62,10 @@ public:
    float  hourlyPriceMin;
    float  hourlyPriceMax;
    float  currentPrice;
-    float  hourlyPrice[MAX_TIBBER];        //!< prices per hour
+     float  hourlyPrice[MAX_TIBBER];        //!< prices per hour
+    float  quarterlyPrice[MAX_QUARTER_HOURLY];        //!< prices per 15min
+    float  quarterlyPriceMin;
+    float  quarterlyPriceMax;
    
 protected:
    /* Calls the Tibber API to get the json data. */
@@ -171,19 +175,22 @@ protected:
    }
 
 public:
-   Tibber() :
-      currentPrice(0.0f),
-      hourlyPriceMin(200.0f),
-      hourlyPriceMax(-200.0f)
-   {
-      Clear();
-   }
+    Tibber() :
+       currentPrice(0.0f),
+       hourlyPriceMin(200.0f),
+       hourlyPriceMax(-200.0f),
+       quarterlyPriceMin(200.0f),
+       quarterlyPriceMax(-200.0f)
+    {
+       Clear();
+    }
 
-   /* Clear the internal data. */
-   void Clear()
-   {
-      memset(hourlyPrice,  0, sizeof(hourlyPrice));
-   }
+    /* Clear the internal data. */
+    void Clear()
+    {
+       memset(hourlyPrice,       0, sizeof(hourlyPrice));
+       memset(quarterlyPrice,   0, sizeof(quarterlyPrice));
+    }
 
    /* Start the request and the filling. */
    bool Get()
