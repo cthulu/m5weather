@@ -21,7 +21,11 @@
   */
 #pragma once
 
-#define TIBBER_QUARTER_HOURLY   // comment out for hourly (default)
+// #define TIBBER_QUARTER_HOURLY   // comment out for hourly (default)
+
+#define TIBBER_SRV      "api.tibber.com"
+#define TIBBER_PORT     443
+#define TIBBER_API_KEY  "api key here"
 
 #define VERSION          "Version 1.1"
 #define CITY_NAME        "City"
