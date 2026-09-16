@@ -53,7 +53,7 @@ protected:
    void DrawDaily(int x, int y, int dx, int dy, Weather &weather, int index);
    
    void DrawGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], float values2[], float nightZone1 = 0, float nightZone2 = 0);
-   void DrawStepGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], float values2[], float nightZone1 = 0, float nightZone2 = 0, int yTextSize = 1);
+   void DrawStepGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], float values2[], float nightZone1 = 0, float nightZone2 = 0, int yTextSize = 1, bool showValues = true);
    void DrawDualGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], int offsetB, int yMinB, int yMaxB, float valuesB[], float nightZone1 = 0, float nightZone2 = 0);
 
 public:
@@ -411,7 +411,7 @@ void WeatherDisplay::DrawGraph(int x, int y, int dx, int dy, String title, int x
 }
 
 /* Draw a graph with x- and y-axis and values */
-void WeatherDisplay::DrawStepGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], float values2[], float nightZone1, float nightZone2, int yTextSize)
+ void WeatherDisplay::DrawStepGraph(int x, int y, int dx, int dy, String title, int xMin, int xMax, int yMin, int yMax, float values[], float values2[], float nightZone1, float nightZone2, int yTextSize, bool showValues)
 {
    String yMinString = String(yMin);
    String yMaxString = String(yMax);
@@ -435,10 +435,14 @@ void WeatherDisplay::DrawStepGraph(int x, int y, int dx, int dy, String title, i
    }
    canvas.drawString(yMaxString, x + dxYtext, graphY - 5);   
    canvas.drawString(yMinString, x + dxYtext, graphY + graphDY - 3);
-   canvas.setTextSize(1);
-   for (int i = 1; i <= xMax; i++) {
-      canvas.drawCentreString(String(i), graphX + i * xStep, graphY + graphDY + 5, 1);
-   }
+    canvas.setTextSize(1);
+    for (int i = 1; i <= xMax; i++) {
+       if (xMax <= 12) {
+          canvas.drawCentreString(String(i), graphX + i * xStep, graphY + graphDY + 5, 1);
+       } else if (i % 4 == 0) {
+          canvas.drawCentreString(String(i / 4), graphX + i * xStep, graphY + graphDY + 5, 1);
+       }
+    }
    
    if (nightZone1 > 0) {
       canvas.fillRect(graphX, graphY, nightZone1 * (float)graphDX / 12.F, graphDY, M5EPD_Canvas::G1);
@@ -470,7 +474,7 @@ void WeatherDisplay::DrawStepGraph(int x, int y, int dx, int dy, String title, i
 
       int rounded = (int) (yValue + 0.5 - (yValue<0));
 
-      if (i >= xMin && i < xMax) {
+      if (showValues && i >= xMin && i < xMax) {
          canvas.drawCentreString(String(rounded), xStep/2 + graphX + i * xStep, yPos + 5, 1);
       }
 
@@ -617,7 +621,11 @@ void WeatherDisplay::Show()
    // DrawM5PaperInfo(697, 35, 245, 251);
    
    // DrawDualGraph(232, 35, 690, 240, "Tibber price 12h (Eur/kWh)", 0, 12, myData.tibber.hourlyPriceMin, myData.tibber.hourlyPriceMax, myData.tibber.hourlyPrice, 0, myData.tibber.hourlyPriceMin,myData.tibber.hourlyPriceMax,myData.tibber.hourlyPrice);
-   DrawStepGraph(245, 35, 685, 240, "Tibber price 12h (Eur/kWh)", 0, 12, myData.tibber.hourlyPriceMin, myData.tibber.hourlyPriceMax, myData.tibber.hourlyPrice, NULL, 0, 0, 2);
+#ifdef TIBBER_QUARTER_HOURLY
+     DrawStepGraph(245, 35, 685, 240, "Tibber price 12h (Eur/kWh)", 0, 48, myData.tibber.quarterlyPriceMin, myData.tibber.quarterlyPriceMax, myData.tibber.quarterlyPrice, NULL, 0, 0, 2, false);
+#else
+    DrawStepGraph(245, 35, 685, 240, "Tibber price 12h (Eur/kWh)", 0, 12, myData.tibber.hourlyPriceMin, myData.tibber.hourlyPriceMax, myData.tibber.hourlyPrice, NULL, 0, 0, 2);
+#endif
    canvas.drawRect(15, 286, maxX - 30, 122, M5EPD_Canvas::G15);
    for (int x = 15, i = 0; x <= 930; x += 116, i++) {
       canvas.drawLine(x, 286, x, 408, M5EPD_Canvas::G15);

@@ -50,7 +50,8 @@ rqXRfboQnoZsG4q5WTP468SQvvG5
 
 // #define TIBBER_TESTING
 
-#define MAX_HOURLY   13
+#define MAX_TIBBER   13
+#define MAX_QUARTER_HOURLY 100
 
 /**
   * Class for reading all the Tibber price data
@@ -61,7 +62,10 @@ public:
    float  hourlyPriceMin;
    float  hourlyPriceMax;
    float  currentPrice;
-   float  hourlyPrice[MAX_HOURLY];        //!< prices per hour
+     float  hourlyPrice[MAX_TIBBER];        //!< prices per hour
+    float  quarterlyPrice[MAX_QUARTER_HOURLY];        //!< prices per 15min
+    float  quarterlyPriceMin;
+    float  quarterlyPriceMax;
    
 protected:
    /* Calls the Tibber API to get the json data. */
@@ -91,13 +95,21 @@ protected:
       http.setAuthorizationType("Bearer");
       http.setAuthorization(TIBBER_API_KEY);
       http.addHeader("Content-Type", "application/json");
-      http.addHeader("Accept", "application/json");
-   
-      String payload = R"string_literal(
+       http.addHeader("Accept", "application/json");
+    
+#ifdef TIBBER_QUARTER_HOURLY
+       String payload = R"string_literal(
+{
+    "query": "{\n  viewer {\n    homes {\n      currentSubscription {\n        priceInfo(resolution: QUARTER_HOURLY) {\n          current {\n            total\n            startsAt\n          }\n          today {\n            total\n            startsAt\n          }\n          tomorrow {\n            total\n            startsAt\n          }\n        }\n      }\n    }\n  }\n}"
+}
+       )string_literal";
+#else
+       String payload = R"string_literal(
 {
     "query": "{\n  viewer {\n    homes {\n      currentSubscription {\n        priceInfo {\n          current {\n            total\n            startsAt\n          }\n          today {\n            total\n            startsAt\n          }\n          tomorrow {\n            total\n            startsAt\n          }\n        }\n      }\n    }\n  }\n}"
 }
-      )string_literal";
+       )string_literal";
+#endif
       int httpCode = http.POST(payload);
 
       if (httpCode != HTTP_CODE_OK) {
@@ -124,34 +136,58 @@ protected:
       Clear();
       JsonObject priceInfo   = root["data"]["viewer"]["homes"][0]["currentSubscription"]["priceInfo"];
       currentPrice           = priceInfo["current"]["total"].as<float>() * 100.0f;
-      String currentStartsAt = priceInfo["current"]["startsAt"].as<char *>();
+       String currentStartsAt = priceInfo["current"]["startsAt"].as<const char *>();
 
-      JsonArray prices = priceInfo["today"];
-      int outputIdx = -1;
-      int inputIdx = 0;
-      while (outputIdx < MAX_HOURLY) {
-         String priceStartsAt = prices[inputIdx]["startsAt"].as<char *>();
-         if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
-         {
-            outputIdx = max(outputIdx, 0);
-            if (inputIdx > prices.size() - 1)      // meed to start checking tomorrow
-            {
-               inputIdx = 0;
-               prices = priceInfo["tomorrow"];
-            }
-            hourlyPrice[outputIdx] = prices[inputIdx]["total"].as<float>() * 100.0f;
-            if (hourlyPrice[outputIdx] < hourlyPriceMin) {
-               hourlyPriceMin = hourlyPrice[outputIdx] - 4;
-            }
-            if (hourlyPrice[outputIdx] > hourlyPriceMax) {
-               hourlyPriceMax = hourlyPrice[outputIdx] + 4;
-            }
-            outputIdx++;
-         }
-         inputIdx++;
-      }
+       JsonArray prices = priceInfo["today"];
+       int outputIdx = -1;
+       int inputIdx = 0;
+#ifdef TIBBER_QUARTER_HOURLY
+       while (outputIdx < MAX_QUARTER_HOURLY) {
+          String priceStartsAt = prices[inputIdx]["startsAt"].as<const char *>();
+          if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
+          {
+             outputIdx = max(outputIdx, 0);
+             if (inputIdx > prices.size() - 1)
+             {
+                inputIdx = 0;
+                prices = priceInfo["tomorrow"];
+             }
+             quarterlyPrice[outputIdx] = prices[inputIdx]["total"].as<float>() * 100.0f;
+             if (quarterlyPrice[outputIdx] < quarterlyPriceMin) {
+                quarterlyPriceMin = quarterlyPrice[outputIdx] - 4;
+             }
+             if (quarterlyPrice[outputIdx] > quarterlyPriceMax) {
+                quarterlyPriceMax = quarterlyPrice[outputIdx] + 4;
+             }
+             outputIdx++;
+          }
+          inputIdx++;
+       }
+#else
+       while (outputIdx < MAX_TIBBER) {
+          String priceStartsAt = prices[inputIdx]["startsAt"].as<const char *>();
+          if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
+          {
+             outputIdx = max(outputIdx, 0);
+             if (inputIdx > prices.size() - 1)      // meed to start checking tomorrow
+             {
+                inputIdx = 0;
+                prices = priceInfo["tomorrow"];
+             }
+             hourlyPrice[outputIdx] = prices[inputIdx]["total"].as<float>() * 100.0f;
+             if (hourlyPrice[outputIdx] < hourlyPriceMin) {
+                hourlyPriceMin = hourlyPrice[outputIdx] - 4;
+             }
+             if (hourlyPrice[outputIdx] > hourlyPriceMax) {
+                hourlyPriceMax = hourlyPrice[outputIdx] + 4;
+             }
+             outputIdx++;
+          }
+          inputIdx++;
+       }
+#endif
 
-      /*for (int i = 0; i < MAX_HOURLY; i++) {
+       /*for (int i = 0; i < MAX_TIBBER; i++) {
          if (i < hourly_list.size())
          {
             // time_t priceTimestamp    = LocalTime(hourly_list[i]["startsAt"].as<int>());
@@ -171,24 +207,27 @@ protected:
    }
 
 public:
-   Tibber() :
-      currentPrice(0.0f),
-      hourlyPriceMin(200.0f),
-      hourlyPriceMax(-200.0f)
-   {
-      Clear();
-   }
+    Tibber() :
+       currentPrice(0.0f),
+       hourlyPriceMin(200.0f),
+       hourlyPriceMax(-200.0f),
+       quarterlyPriceMin(200.0f),
+       quarterlyPriceMax(-200.0f)
+    {
+       Clear();
+    }
 
-   /* Clear the internal data. */
-   void Clear()
-   {
-      memset(hourlyPrice,  0, sizeof(hourlyPrice));
-   }
+    /* Clear the internal data. */
+    void Clear()
+    {
+       memset(hourlyPrice,       0, sizeof(hourlyPrice));
+       memset(quarterlyPrice,   0, sizeof(quarterlyPrice));
+    }
 
    /* Start the request and the filling. */
    bool Get()
    {
-      DynamicJsonDocument doc(35 * 1024);
+      DynamicJsonDocument doc(64 * 1024);
    
       if (GetTibberJsonDoc(doc)) {
          return Fill(doc.as<JsonObject>());

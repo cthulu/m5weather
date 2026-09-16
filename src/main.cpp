@@ -25,6 +25,7 @@
   
 #include <M5EPD.h>
 #include "Config.hpp"
+#include "ConfigOverride.hpp"
 #include "Data.hpp"
 #include "Display.hpp"
 #include "Battery.hpp"
