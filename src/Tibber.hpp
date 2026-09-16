@@ -95,13 +95,21 @@ protected:
       http.setAuthorizationType("Bearer");
       http.setAuthorization(TIBBER_API_KEY);
       http.addHeader("Content-Type", "application/json");
-      http.addHeader("Accept", "application/json");
-   
-      String payload = R"string_literal(
+       http.addHeader("Accept", "application/json");
+    
+#ifdef TIBBER_QUARTER_HOURLY
+       String payload = R"string_literal(
+{
+    "query": "{\n  viewer {\n    homes {\n      currentSubscription {\n        priceInfo(resolution: QUARTER_HOURLY) {\n          current {\n            total\n            startsAt\n          }\n          today {\n            total\n            startsAt\n          }\n          tomorrow {\n            total\n            startsAt\n          }\n        }\n      }\n    }\n  }\n}"
+}
+       )string_literal";
+#else
+       String payload = R"string_literal(
 {
     "query": "{\n  viewer {\n    homes {\n      currentSubscription {\n        priceInfo {\n          current {\n            total\n            startsAt\n          }\n          today {\n            total\n            startsAt\n          }\n          tomorrow {\n            total\n            startsAt\n          }\n        }\n      }\n    }\n  }\n}"
 }
-      )string_literal";
+       )string_literal";
+#endif
       int httpCode = http.POST(payload);
 
       if (httpCode != HTTP_CODE_OK) {
