@@ -138,30 +138,54 @@ protected:
       currentPrice           = priceInfo["current"]["total"].as<float>() * 100.0f;
        String currentStartsAt = priceInfo["current"]["startsAt"].as<const char *>();
 
-      JsonArray prices = priceInfo["today"];
-      int outputIdx = -1;
-      int inputIdx = 0;
+       JsonArray prices = priceInfo["today"];
+       int outputIdx = -1;
+       int inputIdx = 0;
+#ifdef TIBBER_QUARTER_HOURLY
+       while (outputIdx < MAX_QUARTER_HOURLY) {
+          String priceStartsAt = prices[inputIdx]["startsAt"].as<const char *>();
+          if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
+          {
+             outputIdx = max(outputIdx, 0);
+             if (inputIdx > prices.size() - 1)
+             {
+                inputIdx = 0;
+                prices = priceInfo["tomorrow"];
+             }
+             quarterlyPrice[outputIdx] = prices[inputIdx]["total"].as<float>() * 100.0f;
+             if (quarterlyPrice[outputIdx] < quarterlyPriceMin) {
+                quarterlyPriceMin = quarterlyPrice[outputIdx] - 4;
+             }
+             if (quarterlyPrice[outputIdx] > quarterlyPriceMax) {
+                quarterlyPriceMax = quarterlyPrice[outputIdx] + 4;
+             }
+             outputIdx++;
+          }
+          inputIdx++;
+       }
+#else
        while (outputIdx < MAX_TIBBER) {
           String priceStartsAt = prices[inputIdx]["startsAt"].as<const char *>();
-         if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
-         {
-            outputIdx = max(outputIdx, 0);
-            if (inputIdx > prices.size() - 1)      // meed to start checking tomorrow
-            {
-               inputIdx = 0;
-               prices = priceInfo["tomorrow"];
-            }
-            hourlyPrice[outputIdx] = prices[inputIdx]["total"].as<float>() * 100.0f;
-            if (hourlyPrice[outputIdx] < hourlyPriceMin) {
-               hourlyPriceMin = hourlyPrice[outputIdx] - 4;
-            }
-            if (hourlyPrice[outputIdx] > hourlyPriceMax) {
-               hourlyPriceMax = hourlyPrice[outputIdx] + 4;
-            }
-            outputIdx++;
-         }
-         inputIdx++;
-      }
+          if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
+          {
+             outputIdx = max(outputIdx, 0);
+             if (inputIdx > prices.size() - 1)      // meed to start checking tomorrow
+             {
+                inputIdx = 0;
+                prices = priceInfo["tomorrow"];
+             }
+             hourlyPrice[outputIdx] = prices[inputIdx]["total"].as<float>() * 100.0f;
+             if (hourlyPrice[outputIdx] < hourlyPriceMin) {
+                hourlyPriceMin = hourlyPrice[outputIdx] - 4;
+             }
+             if (hourlyPrice[outputIdx] > hourlyPriceMax) {
+                hourlyPriceMax = hourlyPrice[outputIdx] + 4;
+             }
+             outputIdx++;
+          }
+          inputIdx++;
+       }
+#endif
 
        /*for (int i = 0; i < MAX_TIBBER; i++) {
          if (i < hourly_list.size())
