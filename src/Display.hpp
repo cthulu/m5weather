@@ -375,7 +375,7 @@ void WeatherDisplay::DrawGraph(int x, int y, int dx, int dy, String title, int x
    for (int i = xMin; i <= xMax; i++) {
       float yValue   = values[i];
       float yValueDY = (float) graphDY / (yMax - yMin);
-      int   xPos     = graphX + graphDX / xMax * i;
+      int   xPos     = graphX + i * xStep;
       int   yPos     = graphY + graphDY - (yValue - yMin) * yValueDY;
 
       if (yPos > graphY + graphDY) yPos = graphY + graphDY;
@@ -392,7 +392,7 @@ void WeatherDisplay::DrawGraph(int x, int y, int dx, int dy, String title, int x
       for (int i = xMin; i <= xMax; i++) {
          float yValue   = values2[i];
          float yValueDY = (float) graphDY / (yMax - yMin);
-         int   xPos     = graphX + graphDX / xMax * i;
+         int   xPos     = graphX + i * xStep;
          int   yPos     = graphY + graphDY - (yValue - yMin) * yValueDY;
 
          if (yPos > graphY + graphDY) yPos = graphY + graphDY;
@@ -466,7 +466,7 @@ void WeatherDisplay::DrawGraph(int x, int y, int dx, int dy, String title, int x
    for (int i = xMin; i <= xMax; i++) {
       float yValue   = values[i];
       float yValueDY = (float) graphDY / (yMax - yMin);
-      int   xPos     = graphX + graphDX / xMax * i;
+      int   xPos     = graphX + i * xStep;
       int   yPos     = graphY + graphDY - (yValue - yMin) * yValueDY;
 
       if (yPos > graphY + graphDY) yPos = graphY + graphDY;
@@ -489,7 +489,7 @@ void WeatherDisplay::DrawGraph(int x, int y, int dx, int dy, String title, int x
       for (int i = xMin; i <= xMax; i++) {
          float yValue   = values2[i];
          float yValueDY = (float) graphDY / (yMax - yMin);
-         int   xPos     = graphX + graphDX / xMax * i;
+         int   xPos     = graphX + i * xStep;
          int   yPos     = graphY + graphDY - (yValue - yMin) * yValueDY;
 
          if (yPos > graphY + graphDY) yPos = graphY + graphDY;
@@ -553,7 +553,7 @@ void WeatherDisplay::DrawDualGraph(int x, int y, int dx, int dy, String title, i
    for (int i = xMin; i <= xMax; i++) {
       float yValue   = valuesB[i - xMin];
       float yValueDY = (float) graphDY / (float)(yMaxB - yMinB);
-      int   xPos     = graphX + graphDX / (xMax - xMin) * i;
+      int   xPos     = graphX + i * xStep;
       int   yPos     = graphY + graphDY - ((yValue - (float)yMinB) * yValueDY);
 
       if (yPos > graphY + graphDY) yPos = graphY + graphDY;
@@ -576,7 +576,7 @@ void WeatherDisplay::DrawDualGraph(int x, int y, int dx, int dy, String title, i
    for (int i = xMin + offset; i <= xMax; i++) {
       float yValue   = values[i];
       float yValueDY = (float) graphDY / (yMax - yMin);
-      int   xPos     = graphX + graphDX / xMax * i;
+      int   xPos     = graphX + i * xStep;
       int   yPos     = graphY + graphDY - (yValue - yMin) * yValueDY;
 
       if (yPos > graphY + graphDY) yPos = graphY + graphDY;
