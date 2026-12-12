@@ -139,51 +139,68 @@ protected:
        String currentStartsAt = priceInfo["current"]["startsAt"].as<const char *>();
 
        JsonArray prices = priceInfo["today"];
-       int outputIdx = -1;
+       JsonArray tomorrow = priceInfo["tomorrow"];
+       int outputIdx = 0;
        int inputIdx = 0;
-#ifdef TIBBER_QUARTER_HOURLY
-       while (outputIdx < MAX_QUARTER_HOURLY) {
+       bool usingTomorrow = false;
+       float lastPrice = currentPrice;   // pads missing intervals at the end of the input arrays
+
+       // skip entries that start before the current interval
+       while (inputIdx < (int)prices.size()) {
           String priceStartsAt = prices[inputIdx]["startsAt"].as<const char *>();
-          if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
-          {
-             outputIdx = max(outputIdx, 0);
-             if (inputIdx > prices.size() - 1)
-             {
-                inputIdx = 0;
-                prices = priceInfo["tomorrow"];
-             }
-             quarterlyPrice[outputIdx] = prices[inputIdx]["total"].as<float>() * 100.0f;
-             if (quarterlyPrice[outputIdx] < quarterlyPriceMin) {
-                quarterlyPriceMin = quarterlyPrice[outputIdx] - 4;
-             }
-             if (quarterlyPrice[outputIdx] > quarterlyPriceMax) {
-                quarterlyPriceMax = quarterlyPrice[outputIdx] + 4;
-             }
-             outputIdx++;
+          if (priceStartsAt == currentStartsAt) {
+             break;
           }
           inputIdx++;
        }
+
+#ifdef TIBBER_QUARTER_HOURLY
+       while (outputIdx < MAX_QUARTER_HOURLY) {
+          if (inputIdx >= (int)prices.size() && !usingTomorrow) {
+             // today's entries are exhausted: continue with tomorrow's
+             prices = tomorrow;
+             inputIdx = 0;
+             usingTomorrow = true;
+          }
+          if (inputIdx < (int)prices.size()) {
+             JsonVariant total = prices[inputIdx]["total"];
+             if (!total.isNull()) {
+                lastPrice = total.as<float>() * 100.0f;
+             }
+             inputIdx++;
+          }
+          quarterlyPrice[outputIdx] = lastPrice;
+          if (quarterlyPrice[outputIdx] < quarterlyPriceMin) {
+             quarterlyPriceMin = quarterlyPrice[outputIdx] - 4;
+          }
+          if (quarterlyPrice[outputIdx] > quarterlyPriceMax) {
+             quarterlyPriceMax = quarterlyPrice[outputIdx] + 4;
+          }
+          outputIdx++;
+       }
 #else
        while (outputIdx < MAX_TIBBER) {
-          String priceStartsAt = prices[inputIdx]["startsAt"].as<const char *>();
-          if ((priceStartsAt == currentStartsAt) || outputIdx > 0)
-          {
-             outputIdx = max(outputIdx, 0);
-             if (inputIdx > prices.size() - 1)      // meed to start checking tomorrow
-             {
-                inputIdx = 0;
-                prices = priceInfo["tomorrow"];
-             }
-             hourlyPrice[outputIdx] = prices[inputIdx]["total"].as<float>() * 100.0f;
-             if (hourlyPrice[outputIdx] < hourlyPriceMin) {
-                hourlyPriceMin = hourlyPrice[outputIdx] - 4;
-             }
-             if (hourlyPrice[outputIdx] > hourlyPriceMax) {
-                hourlyPriceMax = hourlyPrice[outputIdx] + 4;
-             }
-             outputIdx++;
+          if (inputIdx >= (int)prices.size() && !usingTomorrow) {
+             // today's entries are exhausted: continue with tomorrow's
+             prices = tomorrow;
+             inputIdx = 0;
+             usingTomorrow = true;
           }
-          inputIdx++;
+          if (inputIdx < (int)prices.size()) {
+             JsonVariant total = prices[inputIdx]["total"];
+             if (!total.isNull()) {
+                lastPrice = total.as<float>() * 100.0f;
+             }
+             inputIdx++;
+          }
+          hourlyPrice[outputIdx] = lastPrice;
+          if (hourlyPrice[outputIdx] < hourlyPriceMin) {
+             hourlyPriceMin = hourlyPrice[outputIdx] - 4;
+          }
+          if (hourlyPrice[outputIdx] > hourlyPriceMax) {
+             hourlyPriceMax = hourlyPrice[outputIdx] + 4;
+          }
+          outputIdx++;
        }
 #endif
 
